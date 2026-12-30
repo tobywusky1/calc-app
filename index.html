@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="计算器" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="简洁实用的本地计算器应用" />
+  <title>计算器</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ==================== CALCULATOR DISGUISE SCREEN ==================== -->
+    <main id="calc-screen" class="screen calc-screen active" aria-label="计算器">
+      <div class="calc-container">
+        <div class="calc-display" id="calc-display-area" title="滑动或点击退格">
+          <div id="calc-expression" class="calc-expression" aria-live="polite"></div>
+          <div id="calc-value" class="calc-value" aria-live="assertive">0</div>
+        </div>
+
+        <div class="calc-keypad" role="group" aria-label="计算器按键">
+          <button id="btn-clear" class="calc-btn fn" data-action="clear" type="button">AC</button>
+          <button id="btn-sign" class="calc-btn fn" data-action="sign" type="button">±</button>
+          <button id="btn-percent" class="calc-btn fn" data-action="percent" type="button">%</button>
+          <button id="btn-div" class="calc-btn op" data-op="/" type="button" aria-label="除">÷</button>
+
+          <button id="btn-7" class="calc-btn num" data-num="7" type="button">7</button>
+          <button id="btn-8" class="calc-btn num" data-num="8" type="button">8</button>
+          <button id="btn-9" class="calc-btn num" data-num="9" type="button">9</button>
+          <button id="btn-mul" class="calc-btn op" data-op="*" type="button" aria-label="乘">×</button>
+
+          <button id="btn-4" class="calc-btn num" data-num="4" type="button">4</button>
+          <button id="btn-5" class="calc-btn num" data-num="5" type="button">5</button>
+          <button id="btn-6" class="calc-btn num" data-num="6" type="button">6</button>
+          <button id="btn-sub" class="calc-btn op" data-op="-" type="button" aria-label="减">−</button>
+
+          <button id="btn-1" class="calc-btn num" data-num="1" type="button">1</button>
+          <button id="btn-2" class="calc-btn num" data-num="2" type="button">2</button>
+          <button id="btn-3" class="calc-btn num" data-num="3" type="button">3</button>
+          <button id="btn-add" class="calc-btn op" data-op="+" type="button" aria-label="加">+</button>
+
+          <button id="btn-0" class="calc-btn num zero" data-num="0" type="button">0</button>
+          <button id="btn-dot" class="calc-btn num" data-action="dot" type="button">.</button>
+          <button id="btn-eq" class="calc-btn op eq" data-action="equals" type="button" aria-label="等于">=</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== FIRST-TIME SETUP MODAL ==================== -->
+    <div id="setup-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="setup-badge">仅首次设置 · 纯本机离线</div>
+        <h1 id="setup-title" class="modal-title">设置隐私相册密码</h1>
+        <p class="modal-desc">
+          设置 4～8 位数字密码。完成后本提示将永久隐藏，以后只需在计算器中输入密码并按 <strong>=</strong> 即可解锁进入相册。
+        </p>
+
+        <form id="setup-form" class="form-stack" autocomplete="off">
+          <label class="field-label" for="setup-pin">输入数字密码（4～8 位）</label>
+          <input id="setup-pin" class="text-input pin-input" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" placeholder="例如：2580" required />
+
+          <label class="field-label" for="setup-pin-confirm">再次确认密码</label>
+          <input id="setup-pin-confirm" class="text-input pin-input" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" placeholder="再次输入相同数字" required />
+
+          <div id="setup-error" class="form-error hidden"></div>
+
+          <button id="setup-submit-btn" class="primary-btn" type="submit">完成设置并隐藏入口</button>
+        </form>
+
+        <p class="modal-footnote">
+          所有图片与视频仅保存在当前设备的本地存储中，绝不上传至任何服务器或云盘。
+        </p>
+      </div>
+    </div>
+
+    <!-- ==================== PRIVATE VAULT SCREEN ==================== -->
+    <section id="vault-screen" class="screen vault-screen" aria-label="隐私相册" aria-hidden="true">
+      <header class="vault-header">
+        <div class="vault-header-left">
+          <h2 id="vault-title" class="vault-title">全部项目</h2>
+          <span id="vault-count" class="vault-count">0 项</span>
+        </div>
+        <div class="vault-header-actions">
+          <button id="btn-select-mode" class="icon-pill-btn" type="button">选择</button>
+          <button id="btn-import" class="icon-pill-btn accent" type="button" aria-label="导入照片或视频">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>导入</span>
+          </button>
+          <button id="btn-settings" class="icon-circle-btn" type="button" aria-label="设置与备份" title="设置与备份">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <button id="btn-lock" class="icon-circle-btn lock-btn" type="button" aria-label="立即锁定" title="立即锁定">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Album Filter Strip -->
+      <nav id="album-strip" class="album-strip" aria-label="相册分类"></nav>
+
+      <!-- Import Progress Banner -->
+      <div id="import-progress" class="progress-banner hidden">
+        <div class="progress-row">
+          <span id="import-progress-text">正在导入...</span>
+          <span id="import-progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="import-progress-bar" class="progress-bar"></div>
+        </div>
+      </div>
+
+      <!-- Media Grid Container -->
+      <div id="vault-scroll" class="vault-scroll">
+        <div id="media-grid" class="media-grid" role="list"></div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="empty-state hidden">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+              <circle cx="8.5" cy="10" r="1.5"/>
+              <path d="M21 15l-5-5L5 19"/>
+            </svg>
+          </div>
+          <h3 class="empty-title">这里还没有照片或视频</h3>
+          <p class="empty-desc">
+            点击下方按钮从系统相册或「文件」导入。导入后，你可以安全地将系统「照片」中的原文件删除。
+          </p>
+          <button id="btn-empty-import" class="primary-btn compact" type="button">导入照片 / 视频</button>
+          <p class="empty-note">本地加密存储 · 零云端上传 · 切后台自动锁定</p>
+        </div>
+      </div>
+
+      <!-- Batch Selection Bottom Bar -->
+      <div id="batch-bar" class="batch-bar hidden">
+        <span id="batch-count" class="batch-count">已选 0 项</span>
+        <div class="batch-actions">
+          <button id="btn-batch-move" class="batch-btn" type="button">移至相册</button>
+          <button id="btn-batch-export" class="batch-btn" type="button">导出</button>
+          <button id="btn-batch-delete" class="batch-btn danger" type="button">删除</button>
+        </div>
+      </div>
+
+      <input id="file-input" type="file" accept="image/*,video/*" multiple class="sr-only" />
+      <input id="backup-file-input" type="file" accept=".cvault,application/json" class="sr-only" />
+    </section>
+
+    <!-- ==================== FULLSCREEN LIGHTBOX VIEWER ==================== -->
+    <div id="viewer-modal" class="viewer-modal hidden" role="dialog" aria-modal="true" aria-label="媒体预览">
+      <header class="viewer-header">
+        <button id="viewer-close" class="viewer-icon-btn" type="button" aria-label="返回">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="viewer-meta">
+          <div id="viewer-date" class="viewer-date"></div>
+          <div id="viewer-sub" class="viewer-sub"></div>
+        </div>
+        <button id="viewer-info-btn" class="viewer-icon-btn" type="button" aria-label="详情">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </button>
+      </header>
+
+      <div id="viewer-stage" class="viewer-stage">
+        <button id="viewer-prev" class="viewer-nav prev" type="button" aria-label="上一项">‹</button>
+        <div id="viewer-media-wrap" class="viewer-media-wrap"></div>
+        <button id="viewer-next" class="viewer-nav next" type="button" aria-label="下一项">›</button>
+      </div>
+
+      <div id="viewer-info-drawer" class="viewer-info-drawer hidden"></div>
+
+      <footer class="viewer-footer">
+        <button id="viewer-move" class="viewer-action" type="button">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>相册</span>
+        </button>
+        <button id="viewer-download" class="viewer-action" type="button">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>导出</span>
+        </button>
+        <button id="viewer-delete" class="viewer-action danger" type="button">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          <span>删除</span>
+        </button>
+      </footer>
+    </div>
+
+    <!-- ==================== SETTINGS & BACKUP MODAL ==================== -->
+    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-sheet">
+        <div class="modal-header-row">
+          <h2 id="settings-title" class="modal-title">设置与本地备份</h2>
+          <button id="settings-close" class="icon-circle-btn" type="button" aria-label="关闭">✕</button>
+        </div>
+
+        <div class="stats-card">
+          <div class="stat-item">
+            <span class="stat-label">已存项目</span>
+            <strong id="stat-total" class="stat-value">0</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">本地占用</span>
+            <strong id="stat-size" class="stat-value">0 MB</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">加密状态</span>
+            <strong id="stat-crypto" class="stat-value">AES-256</strong>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">切后台自动锁定</div>
+              <div class="setting-sub">切换 App 或锁屏时立即回到计算器</div>
+            </div>
+            <label class="ios-switch">
+              <input id="toggle-autolock" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <button id="btn-export-backup" class="setting-btn" type="button">
+            <div>
+              <div class="setting-title">导出本地备份文件（.cvault）</div>
+              <div class="setting-sub">保存到 iPhone「文件」防止误删数据</div>
+            </div>
+            <span class="chevron">›</span>
+          </button>
+          <button id="btn-import-backup" class="setting-btn" type="button">
+            <div>
+              <div class="setting-title">从备份文件恢复（.cvault）</div>
+              <div class="setting-sub">导入之前导出的本地备份</div>
+            </div>
+            <span class="chevron">›</span>
+          </button>
+          <button id="btn-change-pin-open" class="setting-btn" type="button">
+            <div>
+              <div class="setting-title">修改解锁密码</div>
+              <div class="setting-sub">更换计算器进入相册的数字密码</div>
+            </div>
+            <span class="chevron">›</span>
+          </button>
+        </div>
+
+        <div class="settings-group danger-group">
+          <button id="btn-wipe-all" class="setting-btn danger" type="button">
+            <div>
+              <div class="setting-title">清空全部照片与视频</div>
+              <div class="setting-sub">不可恢复，请先确保已导出备份</div>
+            </div>
+          </button>
+        </div>
+
+        <p class="modal-footnote">
+          提示：请勿删除桌面「计算器」图标或在系统设置中清除 Safari 网站数据，否则本机存储的相册也会一并清除。
+        </p>
+      </div>
+    </div>
+
+    <!-- ==================== CHANGE PIN MODAL ==================== -->
+    <div id="pin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
+      <div class="modal-sheet">
+        <div class="modal-header-row">
+          <h2 id="pin-modal-title" class="modal-title">修改解锁密码</h2>
+          <button id="pin-modal-close" class="icon-circle-btn" type="button" aria-label="关闭">✕</button>
+        </div>
+        <form id="change-pin-form" class="form-stack" autocomplete="off">
+          <label class="field-label" for="old-pin">当前密码</label>
+          <input id="old-pin" class="text-input pin-input" type="password" inputmode="numeric" minlength="4" maxlength="8" required />
+
+          <label class="field-label" for="new-pin">新密码（4～8 位数字）</label>
+          <input id="new-pin" class="text-input pin-input" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" required />
+
+          <label class="field-label" for="new-pin-confirm">确认新密码</label>
+          <input id="new-pin-confirm" class="text-input pin-input" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" required />
+
+          <div id="change-pin-error" class="form-error hidden"></div>
+          <button class="primary-btn" type="submit">保存新密码</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MOVE TO ALBUM MODAL ==================== -->
+    <div id="album-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="album-modal-title">
+      <div class="modal-sheet">
+        <div class="modal-header-row">
+          <h2 id="album-modal-title" class="modal-title">移动到相册</h2>
+          <button id="album-modal-close" class="icon-circle-btn" type="button" aria-label="关闭">✕</button>
+        </div>
+        <div id="album-picker-list" class="album-picker-list"></div>
+      </div>
+    </div>
+
+    <!-- ==================== NEW ALBUM MODAL ==================== -->
+    <div id="new-album-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="new-album-title">
+      <div class="modal-sheet">
+        <div class="modal-header-row">
+          <h2 id="new-album-title" class="modal-title">新建相册</h2>
+          <button id="new-album-close" class="icon-circle-btn" type="button" aria-label="关闭">✕</button>
+        </div>
+        <form id="new-album-form" class="form-stack" autocomplete="off">
+          <label class="field-label" for="new-album-name">相册名称</label>
+          <input id="new-album-name" class="text-input" type="text" maxlength="20" placeholder="例如：证件、私密视频" required />
+          <button class="primary-btn" type="submit">创建</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
